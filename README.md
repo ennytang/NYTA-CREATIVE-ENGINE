@@ -99,7 +99,8 @@ out of the sequence and the video shortens. Click a segment on the timeline to j
 the middle of that movement, which is the fastest way to judge a look.
 
 `RECORD WEBM` captures the sequence. `STILLS` renders each movement's midpoint at up to
-3× the output size. `GRAB FRAME` saves whatever is on screen. Playback speed (1× to 16×)
+3× the output size, and the numbered buttons below it download any one of them on its
+own. `GRAB FRAME` saves whatever is on screen. Playback speed (1× to 16×)
 applies to both preview and recording.
 
 Ctrl+Z and Ctrl+Y walk the undo stack — one entry per slider gesture, not per pixel of

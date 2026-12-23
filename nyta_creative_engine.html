@@ -155,6 +155,10 @@ button:disabled{opacity:.3;cursor:not-allowed}
 button.pri{background:#2a0a0c;border-color:var(--pri);color:var(--pri);font-weight:700}
 button.pri:hover:not(:disabled){background:var(--pri);color:#000;box-shadow:0 0 14px rgba(255,59,48,.5)}
 .btns{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+/* tekli PNG indirme: her aktif bank icin bir buton */
+#b_ones{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+#b_ones button{padding:6px 5px;font-size:9.5px;letter-spacing:.02em;text-align:left;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* ── girdi yuvası ────────────────────────────────────────────────────────── */
 #drop{border:1px dashed var(--dim);padding:17px 10px;text-align:center;color:var(--tx2);
@@ -477,6 +481,7 @@ button.pri:hover:not(:disabled){background:var(--pri);color:#000;box-shadow:0 0 
         <div class="btns">
           <button id="b_vid" class="pri" disabled>◉ RECORD VIDEO</button>
           <button id="b_stills" disabled>⬒ EXPORT ×<span id="b_stills_n">06</span> PNG</button>
+          <div id="b_ones"></div>
           <button id="b_dir" title="hedef klasoru sec — ARTWORKS\NYTA_RTWORK">◎ FOLDER</button>
           <button id="b_shot" disabled>⬓ GRAB FRAME</button>
         </div>
@@ -3137,6 +3142,33 @@ async function fsWrite(dir,name,blob){
 }
 function slug(t){return t.replace(/[^A-Za-z0-9]+/g,"-").replace(/^-+|-+$/g,"").toUpperCase();}
 
+/* Aktif listedeki i. bankin karesini cizip PNG'ye cevirir. Toplu ve tekli
+   indirme ayni yolu kullaniyor, boylece ikisi ayni goruntuyu veriyor.
+   Onceki cizimden kalan durum sifirlaniyor: FEEDBACK LOOP tamponu ustune
+   birikirdi, neon ve cevre katmanlari ise onizleme karesinden kalabilirdi. */
+async function stillBlob(c,i){
+  S.fbSeeded=false; S.surSig=""; S.neoSig="";
+  const {seg}=timeline();
+  renderFrame(c.getContext("2d",{willReadFrequently:true}),c.width,c.height,i*seg+seg*0.5);   // segmentin tam ortasi
+  return new Promise(r=>c.toBlob(r,"image/png"));
+}
+/* tek bankin PNG'si — klasor sormaz, dogrudan indirir */
+async function exportOne(id){
+  const {list}=timeline(), i=list.findIndex(a=>a.id===id);
+  if(i<0||!S.img) return;
+  fullQuality();
+  const {w:bw,h:bh}=outSize(), sc=parseInt($("#p_scale").value,10);
+  const w=bw*sc, h=bh*sc, nm=list[i].name;
+  setBusy(true); status("rendering "+nm+" @ "+w+"×"+h,1);
+  try{
+    await new Promise(r=>setTimeout(r,30));
+    const blob=await stillBlob(cv(w,h),i);
+    if(!blob){ status("PNG yazilamadi — still scale'i dusur",2); return; }
+    dl(blob,"NYTA_"+Date.now()+"_"+(i+1)+"_"+slug(nm)+".png");
+    status(nm+" indirildi @ "+w+"×"+h);
+  }catch(e){ status("yazma hatasi: "+(e&&e.message?e.message:e),2); }
+  finally{ setBusy(false); }
+}
 async function exportStills(){
   /* Artik tek bir kontak sayfasi uretilmiyor. Her bank kendi PNG'si olarak,
      her exportta bir artan numarali klasorun icine yaziliyor:
@@ -3146,7 +3178,7 @@ async function exportStills(){
      indirmeye dusuluyor, boylece buton her durumda is goruyor. */
   fullQuality();
   const {w:bw,h:bh}=outSize(), sc=parseInt($("#p_scale").value,10);
-  const {list,seg}=timeline();
+  const {list}=timeline();
   if(!list.length){status("no active banks",2);return;}
   const w=bw*sc, h=bh*sc, n=list.length;
   const root=await pickRoot(false);
@@ -3154,12 +3186,11 @@ async function exportStills(){
   let tgt=root?await nextShotDir(root):null;
   if(!tgt) status("hedef klasor yok — tek tek indiriliyor (FOLDER ile sec)",2);
   const tag=tgt?tgt.name:"NYTA_"+Date.now();
-  const c=cv(w,h), x=c.getContext("2d",{willReadFrequently:true});
+  const c=cv(w,h);
   for(let i=0;i<n;i++){
     status(tag+" → "+(i+1)+"/"+n+" "+list[i].name+" @ "+w+"×"+h,1);
     await new Promise(r=>setTimeout(r,30));
-    renderFrame(x,w,h,i*seg+seg*0.5);          // segmentin tam ortasi
-    const blob=await new Promise(r=>c.toBlob(r,"image/png"));
+    const blob=await stillBlob(c,i);
     if(!blob){ status("PNG yazilamadi — still scale'i dusur",2); setBusy(false); return; }
     const fn=tag+"_"+(i+1)+"_"+slug(list[i].name)+".png";
     try{
@@ -3491,14 +3522,29 @@ window.buildTL=function(){
     d.onclick=()=>{const{seg}=timeline();S.t=i*seg+seg*0.5;draw();};
     tl.insertBefore(d,$("#head"));
   });
+  /* tekli indirme butonlari ayni listeden: numara, dosya adindaki sirayla ayni */
+  const ones=$("#b_ones"); ones.innerHTML="";
+  list.forEach((a,i)=>{
+    const b=document.createElement("button");
+    b.textContent="⭳ "+String(i+1).padStart(2,"0")+" "+a.name;
+    b.title=a.name+" — download this PNG only";
+    b.onclick=()=>exportOne(a.id);
+    ones.appendChild(b);
+  });
+  syncOnes();
   markActive();
 };
+function syncOnes(){
+  const off=!S.img||document.body.classList.contains("rec");
+  document.querySelectorAll("#b_ones button").forEach(b=>b.disabled=off);
+}
 
 /* ── REC modu ────────────────────────────────────────────────────────────── */
 const _setBusy=window.setBusy;
 window.setBusy=function(b){
   _setBusy(b);
   document.body.classList.toggle("rec",!!b);
+  syncOnes();
   $("#t_mode").textContent=b?"REC":(S.img?(S.playing?"RUN":"HOLD"):"STBY");
 };
 
@@ -3524,6 +3570,7 @@ function readouts(){
   $("#r_trk").textContent   = pad(trk,2)+"/"+pad(S.dets.length,2);
   $("#r_det").textContent   = $("#p_det").value==="coco"?"COCO-SSD":"LUM-BLOB";
   const bn=$("#b_stills_n"); if(bn) bn.textContent=pad(list.length,2);
+  syncOnes();
 }
 const t0=Date.now();
 let fpsAcc=0,fpsN=0,fpsShown=0;
