@@ -90,6 +90,9 @@ The interface font is embedded in the file as base64, so the tool renders identi
 with no network connection. Only COCO-SSD needs the internet; without it the engine
 falls back to blob detection and says so.
 
+On a phone, open `mobile.html`: pick a photo and it renders all ten looks with fixed settings,
+to download one by one or together.
+
 ### Working with it
 
 Drop a flash-lit frame into the left panel. Tune the flash core until the background
