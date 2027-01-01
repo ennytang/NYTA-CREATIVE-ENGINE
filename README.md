@@ -96,7 +96,7 @@ closes when pressed again.
 | **Photo** | Background, character, and the photo or frame open in NYTA |
 | **Vehicle** | Race car, jet, helicopter |
 | **Text** | Words, typeface, text blocks |
-| **Symbols** | Camera symbols, graphics, crosshairs, signs, and their print finish |
+| **Symbols** | Camera symbols, graphics, crosshairs, signs, stickers (flying wings, patches, tapes, plates), and their print finish |
 | **Targets** | Crosshair and tracking boxes |
 | **Finish** | Glow, colour shift, grain, screen photo |
 | **Layers** | Everything on the sheet: hide, delete, open its settings |
