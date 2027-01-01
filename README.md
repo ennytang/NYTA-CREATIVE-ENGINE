@@ -76,14 +76,16 @@ frame, which is what keeps playback interactive.
 ### LAB
 
 The `LAB` button in the top bar opens a separate design studio. It does not touch the banks or
-the presets. It always starts with an empty sheet and two choices:
+the presets. It always starts with an empty sheet and four choices:
 
 | Choice | What happens to your photo |
 |:--|:--|
 | **Background** | The person or object in front is removed, the hole is filled from the scene around it, and the result becomes the background of the sheet |
 | **Character** | The person is cut out, hair included, and lands on the sheet as a piece you can move, scale and turn |
+| **Photo** | Any photo goes on the sheet as it is; nothing is cut, removed or downloaded |
+| **White page** | No photo: a blank white sheet, with text and symbols turning dark on it |
 
-Both can use the same photo, so text and symbols fit between a person and the place behind them.
+Background and Character can use the same photo, so text and symbols fit between a person and the place behind them.
 If the result needs a hand, a brush erases or brings back parts of the cutout, and another brush
 removes leftovers from the background.
 
@@ -93,7 +95,7 @@ closes when pressed again.
 | Category | What it holds |
 |:--|:--|
 | **Page** | Size, palette, dark or paper ground |
-| **Photo** | Background, character, and the photo or frame open in NYTA |
+| **Photo** | Background, character, any photo as it is, and the photo or frame open in NYTA |
 | **Vehicle** | Race car, jet, helicopter |
 | **Text** | Words, typeface, text blocks |
 | **Symbols** | Camera symbols, graphics, crosshairs, signs, stickers (flying wings, patches, tapes, plates), and their print finish |
@@ -104,7 +106,7 @@ closes when pressed again.
 
 Photos are processed on your own computer and are never uploaded. The two models live in the `lab`
 folder, which has to stay next to `nyta_creative_engine.html` (79 MB). Without it the rest of LAB
-works, only the two photo choices do not. They run on the graphics card through WebGPU and fall back
+works, only Background and Character do not. They run on the graphics card through WebGPU and fall back
 to the processor, which is slower. `NYTA.bat` and the shortcut ask Chrome for the faster card on
 computers that have two.
 
