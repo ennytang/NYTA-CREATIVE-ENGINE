@@ -104,6 +104,9 @@ closes when pressed again.
 | **Layers** | Everything on the sheet: hide, delete, open its settings |
 | **Templates** | Six finished layouts around your photo, your saved styles, recent sheets |
 
+Hold `Ctrl` to select several pieces: click them, or drag a box around them. Colour, typeface, finish, scale,
+angle, opacity and alignment then change on all of them at once. `Ctrl+A` selects everything.
+
 Photos are processed on your own computer and are never uploaded. The two models live in the `lab`
 folder, which has to stay next to `nyta_creative_engine.html` (79 MB). Without it the rest of LAB
 works, only Background and Character do not. They run on the graphics card through WebGPU and fall back
@@ -122,8 +125,9 @@ everything you added on a transparent background.
 Keys: `1`-`9` categories, `Space` shuffles while Templates is open, `Ctrl+Z` / `Ctrl+Y`, arrows nudge, `Delete`,
 `Ctrl+D`, wheel resizes, `Shift`+drag turns the selected vehicle, `Alt`+drag skips snapping, `Esc` closes.
 
-Typefaces, cut down to the letters needed, all under the SIL Open Font License 1.1: Departure Mono,
-Geist Pixel, Geist Mono, Workbench, Doto, Mona Sans, Anybody, Instrument Serif, Michroma. The `Kenney`
+Typefaces, cut down to the letters needed, all under the SIL Open Font License 1.1: Geist Pixel,
+Geist Mono, Mona Sans, Anybody, Michroma, Special Gothic, Gloock, Bodoni Moda, Playfair, Stack Sans
+Notch, Unbounded, Host Grotesk. The `Kenney`
 crosshairs are redrawn from the Kenney Crosshair Pack (CC0). The `Signs` are paths generated with
 milsymbol (MIT, Måns Beckman). The cutout uses U²-Net (Apache 2.0, Xuebin Qin and others), the background
 fill uses LaMa (Apache 2.0, Roman Suvorov and others), both compressed to 8 bit and run with TensorFlow.js (Apache 2.0). The licence text is in `lab/LICENSE.txt`.
