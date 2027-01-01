@@ -88,6 +88,11 @@ or over a drawn background.
 | **Map** | Eleven fixed places on the frame; pick a place, pick a symbol |
 | **MFD** | The frame inside a cockpit bezel; each key cycles what sits next to it |
 
+Symbols added from the Shelf or the Map come out as prints instead of flat colour. There are nine finishes:
+Phosphor, Neon tube, Film halo, Reflective, Misregister, Riso, Cracked, Photocopy and Stencil. `Mixed` gives each
+tile a different one, and a symbol lands on the frame with the finish its tile shows. Finish and strength can be
+changed per symbol under `Print finish`; `Flat` turns it off. Designs made before this stay as they were.
+
 Jets, helicopters and race cars are built in code from a build number, as a wireframe or as a
 three-view drawing. Output goes up to 24 million pixels (4000 x 6000) as PNG, JPG or WebP, or as
 symbols only on a transparent ground.
