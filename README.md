@@ -73,6 +73,33 @@ front of a bright wall is inverted so that the subject, not the wall, is what gl
 Each bank caches its static per-pixel work and only recomputes the moving parts per
 frame, which is what keeps playback interactive.
 
+### LAB
+
+The `LAB` button in the top bar opens a separate design studio. It does not touch the banks or
+the presets. You start from an empty frame of any size and place camera symbols, print elements,
+crosshairs, tracking boxes and vehicles on it, over your photo, over the current filter frame,
+or over a drawn background.
+
+| View | What it is for |
+|:--|:--|
+| **Deck** | Six finished layouts at a time. Keep what you like, shuffle the rest |
+| **Rack** | Every layer as a channel: on/off, knob, level, solo, and its full settings below |
+| **Shelf** | Symbol library on the left, settings on the right |
+| **Map** | Eleven fixed places on the frame; pick a place, pick a symbol |
+| **MFD** | The frame inside a cockpit bezel; each key cycles what sits next to it |
+
+Jets, helicopters and race cars are built in code from a build number, as a wireframe or as a
+three-view drawing. Output goes up to 24 million pixels (4000 x 6000) as PNG, JPG or WebP, or as
+symbols only on a transparent ground.
+
+Keys: `1`-`5` views, `Space` shuffle, `Ctrl+Z` / `Ctrl+Y`, arrows nudge, `Delete`, `Ctrl+D`, wheel resizes,
+`Shift`+drag turns the selected vehicle, `Alt`+drag skips snapping, `Esc` goes back.
+
+Typefaces, cut down to the letters needed, all under the SIL Open Font License 1.1: Departure Mono,
+Geist Pixel, Geist Mono, Workbench, Doto, Mona Sans, Anybody, Instrument Serif, Michroma. The `Kenney`
+crosshairs are redrawn from the Kenney Crosshair Pack (CC0). The `Signs` are paths generated with
+milsymbol (MIT, Måns Beckman).
+
 ### Tracking
 
 Objects are detected once per input with TensorFlow.js COCO-SSD, or with a built-in
