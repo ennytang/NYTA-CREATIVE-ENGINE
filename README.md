@@ -57,6 +57,19 @@ give it clumping.
 | 05 | **Glitch Art** | Slice displacement, block corruption, RGB channel separation |
 | 06 | **Brutalism Digital** | Bayer ordered dither to 1-bit, hard modular grid, concrete typography |
 
+### The noise family
+
+Three banks turn the photograph into a grainy light gradient, black through violet to white.
+Grain goes in before the contrast curve, so it gathers in the midtones. They skip the lens,
+the neon edges and the tracking boxes. Of the flash core only *crush* applies, and a subject in
+front of a bright wall is inverted so that the subject, not the wall, is what glows.
+
+| Movement | Treatment |
+|:--|:--|
+| **Soft Bloom** | The frame melts into one soft body of light |
+| **Eclipse** | The subject goes black, its edge burns and spreads outward in rings |
+| **Fluted Glass** | The subject splits into vertical tubes of light, as if behind reeded glass |
+
 Each bank caches its static per-pixel work and only recomputes the moving parts per
 frame, which is what keeps playback interactive.
 
@@ -90,7 +103,7 @@ The interface font is embedded in the file as base64, so the tool renders identi
 with no network connection. Only COCO-SSD needs the internet; without it the engine
 falls back to blob detection and says so.
 
-On a phone, open `mobile.html`: pick a photo and it renders all ten looks with fixed settings,
+On a phone, open `mobile.html`: pick a photo and it renders all thirteen looks with fixed settings,
 to download one by one or together.
 
 ### Working with it

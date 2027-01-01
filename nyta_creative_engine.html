@@ -212,7 +212,7 @@ button.pri:hover:not(:disabled){background:var(--pri);color:#000;box-shadow:0 0 
   letter-spacing:.1em;color:var(--tx2);overflow:hidden;white-space:nowrap;padding:0 5px;
   transition:.12s;position:relative}
 .seg em{font-style:normal;font-size:9px;color:var(--gho);letter-spacing:.1em}
-.seg>b{font-weight:inherit}
+.seg>b{font-weight:inherit;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .seg>i{display:none;font-style:normal}
 .seg:hover{background:#180509;border-color:var(--dim)}
 .seg.act{color:#000;font-weight:700}
@@ -306,7 +306,7 @@ button.pri:hover:not(:disabled){background:var(--pri);color:#000;box-shadow:0 0 
   <div class="bl" style="animation-delay:.25s">&gt; SYS INIT ................................ <span class="ok">OK</span></div>
   <div class="bl" style="animation-delay:.45s">&gt; IR NIGHT MODE ........................... <span class="ok">ARMED</span></div>
   <div class="bl" style="animation-delay:.65s">&gt; OPTICS / FLASH CORE ..................... <span class="ok">ONLINE</span></div>
-  <div class="bl" style="animation-delay:.85s">&gt; AESTHETIC BANKS 06/06 ................... <span class="ok">LOADED</span></div>
+  <div class="bl" style="animation-delay:.85s">&gt; AESTHETIC BANKS 13/13 ................... <span class="ok">LOADED</span></div>
   <div class="bl" style="animation-delay:1.05s">&gt; TRACK &amp; ID MODULE ....................... <span class="ok">STANDBY</span></div>
   <div class="bl" style="animation-delay:1.25s">&gt; ENCODER / WEBM VP9 ...................... <span class="ok">READY</span></div>
   <div class="bl" style="animation-delay:1.5s" id="bootlast">&gt; AWAITING INPUT FRAME_</div>
@@ -575,17 +575,26 @@ function fmt(s){const m=Math.floor(s/60),x=Math.floor(s%60);return String(m).pad
    kullanildi — 8. ve 10. sira.
    Kural 3: scan->cool acilisi korundu; 195 ile 2 arasindaki 167 derece
    setteki en sert kesme ve bu bilincli bir karardi.
-   Elde edilen en kucuk komsu ton mesafesi 94 derece (plate->glitch). */
+   Elde edilen en kucuk komsu ton mesafesi 94 derece (plate->glitch).
+
+   NOISE ailesi (bloom, eclipse, flute) sonradan eklendi; ucunun de govdesi
+   mor (~250), o yuzden asla komsu degiller. bloom, 94 derece kuralini bozmayan
+   tek aralikta (cool-noir). eclipse ve flute, notr bir bankla feedback'in
+   arasinda: eski sirayi bozmadan kalan en genis aralik orasi (~79 derece).
+   clean:true -> kutu, neon kenar ve lens cevresi bu banklarda cizilmez. */
 const AESTHETICS=[
  {id:"scan",    name:"DEPTH SCAN",        sub:"structured light / cyan phosphor",col:"#ff2bd6", amt:0.88, on:true, env:"hold"},
  {id:"cool",    name:"AEROCHROME",        sub:"infrared film / false colour",    col:"#b4e5ff", amt:0.85, on:true, env:"bloom"},
+ {id:"bloom",   name:"SOFT BLOOM",        sub:"grain gradient / violet glow",    col:"#ffab91", amt:1.00, on:true, env:"hold", clean:true},
  {id:"noir",    name:"TECH NOIR",         sub:"green phosphor night vision",     col:"#ffa31a", amt:0.90, on:true, env:"hold"},
  {id:"mil",     name:"MILITARY REALISM",  sub:"FLIR thermal / targeting HUD",    col:"#ffb800", amt:0.90, on:true, env:"pulse"},
  {id:"plate",   name:"SPECIMEN PLATE",    sub:"archive record / calibration",    col:"#ff7a1a", amt:0.90, on:true, env:"bloom"},
  {id:"glitch",  name:"GLITCH ART",        sub:"slice + channel split",           col:"#ff3da3", amt:0.80, on:true, env:"pulse"},
  {id:"bprint",  name:"BLUEPRINT",         sub:"negative / engineering draft",    col:"#ff9d2e", amt:0.88, on:true, env:"hold"},
  {id:"horror",  name:"ANALOG HORROR",     sub:"VHS breakup / tape warp",         col:"#a64dff", amt:0.85, on:true, env:"decay"},
+ {id:"eclipse", name:"ECLIPSE",           sub:"burning edge / expanding rings",  col:"#f0dcff", amt:1.00, on:true, env:"hold", clean:true},
  {id:"feedback",name:"FEEDBACK LOOP",     sub:"stateful video recursion",        col:"#b9ff2e", amt:0.88, on:true, env:"rise"},
+ {id:"flute",   name:"FLUTED GLASS",      sub:"reeded glass / light tubes",      col:"#7cf5d0", amt:1.00, on:true, env:"hold", clean:true},
  {id:"brutal",  name:"BRUTALISM DIGITAL", sub:"1-bit dither / hard grid",        col:"#dffbff", amt:0.85, on:true, env:"decay"},
 ];
 
@@ -2001,6 +2010,268 @@ brutal:{
 };
 
 /* ============================================================================
+   NOISE AILESI — grenli isik gecisleri: SOFT BLOOM, ECLIPSE, FLUTED GLASS
+   Uc bank ayni omurgayi paylasiyor: fotografin parlakligi yumusak bir isik
+   alanina cevrilir, alan siyah -> lacivert -> mor -> pembe -> beyaz rampasina
+   oturur, gren kontrast egrisinden ONCE eklendigi icin orta tonda yogunlasir.
+
+   Diger banklardan uc farki var:
+   1) buildBase'i degil kendi alanini kullanir. Lens bukumu ve kenar halkasi
+      burada ozne konturu sanilirdi (ECLIPSE cemberi yakardi).
+   2) Agir hesap kisa kenari 1080 olan bir calisma boyunda yapilir; buyuk
+      export'ta alan yumusak oldugu icin buyutulur, yalnizca gren tam boydur.
+   3) Hareket segmentin ORTASINDA sifira iner. PNG export o ani kullandigi
+      icin export, still() ciktisinin aynisidir.
+
+   Ayni blok mobile.html'de de var; degistirince ikisini birlikte degistir.
+   ========================================================================== */
+function noiseBanks(E){
+  const {cv,clamp,fitMap,P,S,grain}=E;
+  const ss=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
+  const mix3=(a,b,t)=>a+(b-a)*t;
+  const STOPS=[[0,6,5,9],[.08,14,13,22],[.20,39,41,93],[.37,79,72,189],[.55,139,112,222],
+               [.73,196,165,236],[.88,242,220,242],[1,255,250,246]];
+  const WARM=[255,143,146];                       // omuzdaki sicak ton
+  const RAMP=(()=>{const T=new Float32Array(1024*3);
+    for(let i=0;i<1024;i++){const t=i/1023;let k=0;while(k<STOPS.length-2&&t>STOPS[k+1][0])k++;
+      const a=STOPS[k],b=STOPS[k+1],u=clamp((t-a[0])/(b[0]-a[0]),0,1);
+      for(let c=0;c<3;c++)T[i*3+c]=mix3(a[c+1],b[c+1],u);}
+    return T;})();
+
+  /* uc gecisli kutu bulaniklastirma: ctx.filter'a bagli degil, iPhone'da da ayni */
+  function box1(src,dst,W,H,r,vert){
+    const n=vert?H:W, m=vert?W:H, st=vert?W:1, ln=vert?1:W, w=2*r+1;
+    for(let j=0;j<m;j++){
+      const o=j*ln; let a=0;
+      for(let k=-r;k<=r;k++) a+=src[o+(k<0?0:k>n-1?n-1:k)*st];
+      for(let i=0;i<n;i++){
+        dst[o+i*st]=a/w;
+        a+=src[o+(i+r+1>n-1?n-1:i+r+1)*st]-src[o+(i-r<0?0:i-r)*st];
+      }
+    }
+  }
+  function blur(src,W,H,sx,sy){
+    let a=Float32Array.from(src), b=new Float32Array(W*H);
+    const pass=(s,v)=>{ if(s<0.5) return; const r=Math.max(1,Math.round(s*0.94));
+      for(let k=0;k<3;k++){ box1(a,b,W,H,r,v); const t=a;a=b;b=t; } };
+    pass(sx,false); pass(sy===undefined?sx:sy,true);
+    return a;
+  }
+  /* Kayan toplam cok kucuk negatif birakabiliyor; Math.pow bunu NaN yapip
+     kareye siyah blok aciyordu. Us alan her yer buradan geciyor. */
+  const pw=(v,e)=>v>0?Math.pow(v,e):0;
+
+  /* Fotograf -> parlaklik alani, siyah zemin uzerinde parlak ozne.
+     Flas cekirdeginin radyal dususu BILEREK yok: isik kutlesi kadrajin bir
+     yanina yigiliyor, oznenin yarisi sonuyordu. Cekirdekten yalniz "crush"
+     gecerli, siyah noktayi o belirler. Uclar %5 / %99 dilimine cekilir ki los
+     fotograf da yansin.
+     Zemin parlaksa (acik duvar onunde flas) alan ters cevrilir: duvar siyaha
+     duser, isiyan yine ozne olur. */
+  function field(w,h){
+    const q=Math.min(1,1080/Math.min(w,h)), W=Math.max(8,Math.round(w*q)), H=Math.max(8,Math.round(h*q));
+    const c=cv(W,H), x=c.getContext("2d",{willReadFrequently:true}), m=fitMap(W,H);
+    x.imageSmoothingQuality="high"; x.drawImage(S.img,m.ox,m.oy,m.dw,m.dh);
+    const d=x.getImageData(0,0,W,H).data, s=Math.min(W,H)/1080, blk=0.5*clamp(P("crush"),0,0.6);
+    /* gorselin kapladigi alan: "contain" bantlari olcume girmesin */
+    const X0=clamp(Math.ceil(m.ox),0,W-1), X1=clamp(Math.floor(m.ox+m.dw),X0+1,W),
+          Y0=clamp(Math.ceil(m.oy),0,H-1), Y1=clamp(Math.floor(m.oy+m.dh),Y0+1,H);
+    let L=new Float32Array(W*H);
+    for(let i=0;i<L.length;i++) L[i]=(0.2126*d[i*4]+0.7152*d[i*4+1]+0.0722*d[i*4+2])/255;
+    const level=()=>{
+      const hs=new Uint32Array(256); let n=0;
+      for(let y=Y0;y<Y1;y++) for(let X=X0;X<X1;X++){ hs[clamp(L[y*W+X]*255,0,255)|0]++; n++; }
+      let k=0,lo=0,hi=255;
+      while(lo<255&&(k+=hs[lo])<n*0.05) lo++;
+      k=0; while(hi>0&&(k+=hs[hi])<n*0.01) hi--;
+      const a=Math.min(0.45,lo/255)+blk, r=Math.max(0.22,(hi/255-a)*1.10);      // tepe 0.91'de: cekirdek patlamasin
+      for(let i=0;i<L.length;i++) L[i]=clamp((L[i]-a)/r,0,1);
+    };
+    level();
+    const t=otsu(L).th; let e=0,n=0;
+    for(let X=X0;X<X1;X++){ e+=(L[Y0*W+X]>t)+(L[(Y1-1)*W+X]>t); n+=2; }
+    for(let y=Y0;y<Y1;y++){ e+=(L[y*W+X0]>t)+(L[y*W+X1-1]>t); n+=2; }
+    if(e/n>0.5){
+      for(let y=0;y<H;y++) for(let X=0;X<W;X++){ const i=y*W+X;
+        L[i]=(y>=Y0&&y<Y1&&X>=X0&&X<X1)?1-L[i]:0; }
+      level();
+    }
+    return {L,W,H,s};
+  }
+  /* parlak cekirdegin kenarinda sicak ton bandi */
+  function shoulder(I,W,H,s){
+    const a=blur(I,W,H,16*s), h=new Float32Array(W*H);
+    for(let i=0;i<h.length;i++){ const z=(a[i]-0.60)/0.17; h[i]=0.62*Math.exp(-z*z); }
+    return h;
+  }
+  /* alan -> kare */
+  function paint(F,I,Hot,w,h,a,salt){
+    const c=cv(w,h), x=c.getContext("2d",{willReadFrequently:true}), id=x.createImageData(w,h), d=id.data;
+    const {L,W,H}=F, sc=Math.min(w,h)/1080, one=(W===w&&H===h), seed=((P("seed")|0)+salt)|0;
+    const hash=(X,Y,k)=>{let t=Math.imul(X,374761393)^Math.imul(Y,668265263)^Math.imul(seed+k,1274126177);
+      t=Math.imul(t^(t>>>13),1103515245); return ((t^(t>>>16))>>>0)/4294967296;};
+    /* gren kafesi 1080 olcusunde: buyuk export'ta tane buyur, karakteri degismez */
+    const gs=Math.max(1,sc), GW=Math.ceil(w/gs)+2, GH=Math.ceil(h/gs)+2, G=new Float32Array(GW*GH);
+    for(let y=0,i=0;y<GH;y++) for(let X=0;X<GW;X++,i++)
+      G[i]=(hash(X,y,1)+hash(X,y,2)+hash(X,y,3)-1.5)*0.95+(hash(X>>1,y>>1,4)-0.5)*0.55;
+    const lerp2=(A,AW,AH,fx,fy)=>{ const X=fx|0,Y=fy|0,u=fx-X,v=fy-Y,X1=X+1<AW?X+1:X,Y1=(Y+1<AH?Y+1:Y)*AW,Y0=Y*AW;
+      return (A[Y0+X]*(1-u)+A[Y0+X1]*u)*(1-v)+(A[Y1+X]*(1-u)+A[Y1+X1]*u)*v; };
+    const kx=(W-1)/Math.max(1,w-1), ky=(H-1)/Math.max(1,h-1);
+    for(let y=0,i=0;y<h;y++) for(let px=0;px<w;px++,i++){
+      const fx=px*kx, fy=y*ky;
+      const v0=clamp(one?I[i]:lerp2(I,W,H,fx,fy),0,1), ht=one?Hot[i]:lerp2(Hot,W,H,fx,fy);
+      const n=gs===1?G[y*GW+px]:lerp2(G,GW,GH,px/gs,y/gs)*1.35;
+      const mid=Math.pow(4*v0*(1-v0),0.7);
+      let v=clamp(v0+n*(0.20*mid+0.018),0,1);
+      v=clamp(v+0.10*(v-0.5)*mid,0,1);
+      const k=((v*1023)|0)*3, hw=clamp(ht+n*0.10*ht,0,1)*ss(0.34,0.62,v)*(1-ss(0.74,0.95,v));
+      const lg=a<0.999?255*(one?L[i]:lerp2(L,W,H,fx,fy)):0;
+      for(let q=0;q<3;q++){
+        const col=mix3(RAMP[k+q],WARM[q]*(0.35+0.75*v),hw);
+        d[i*4+q]=a<0.999?mix3(lg,col,a):col;
+      }
+      d[i*4+3]=255;
+    }
+    x.putImageData(id,0,0);
+    return c;
+  }
+  /* zarf: girerken ve cikarken hafif kararma; canli gren */
+  function finish(dst,w,h,p){
+    const k=(1-(p.env===undefined?1:p.env))*0.45;
+    if(k>0.004){ dst.save(); dst.fillStyle="rgba(4,3,8,"+k+")"; dst.fillRect(0,0,w,h); dst.restore(); }
+    /* 127: gren havuzu "hucre|guc.toFixed(3)" ile anahtarli. 128 verilirse
+       GLITCH ART'in (0.0704) havuzuna denk gelip onun desenini degistiriyor. */
+    grain(dst,w,h,p.rnd,0.07*p.a,127);
+  }
+  const away=p=>Math.cos(Math.PI*clamp(p.local===undefined?0.5:p.local,0,1));   // 1 .. 0 .. -1
+
+  /* ust uste bulanik uc katmandan isik kutlesi */
+  function glow(F){
+    const {L,W,H,s}=F, a=blur(L,W,H,7*s), b=blur(L,W,H,30*s), c=blur(L,W,H,110*s), I=new Float32Array(W*H);
+    for(let i=0;i<I.length;i++)
+      I[i]=1-Math.exp(-1.02*pw(a[i]*0.60+b[i]*0.55+c[i]*0.50,2.0))+0.12*pw(c[i],0.8);
+    return I;
+  }
+  /* isaretli uzaklik: ozne icinde eksi, disinda arti (tam Oklid) */
+  function dist(M,W,H){
+    const N=Math.max(W,H), B=1e9, v=new Int32Array(N), z=new Float64Array(N+1), f=new Float32Array(N);
+    const line=(g,o,st,n)=>{
+      for(let q=0;q<n;q++) f[q]=g[o+q*st];
+      let k=0; v[0]=0; z[0]=-B; z[1]=B;
+      for(let q=1;q<n;q++){
+        let t=((f[q]+q*q)-(f[v[k]]+v[k]*v[k]))/(2*q-2*v[k]);
+        while(t<=z[k]&&k>0){ k--; t=((f[q]+q*q)-(f[v[k]]+v[k]*v[k]))/(2*q-2*v[k]); }
+        k++; v[k]=q; z[k]=t; z[k+1]=B;
+      }
+      k=0;
+      for(let q=0;q<n;q++){ while(z[k+1]<q) k++; g[o+q*st]=(q-v[k])*(q-v[k])+f[v[k]]; }
+    };
+    const run=want=>{ const g=new Float32Array(W*H);
+      for(let i=0;i<g.length;i++) g[i]=M[i]===want?0:1e7;
+      for(let X=0;X<W;X++) line(g,X,W,H);
+      for(let y=0;y<H;y++) line(g,y*W,1,W);
+      return g; };
+    const o=run(1), n=run(0), r=new Float32Array(W*H);
+    for(let i=0;i<r.length;i++) r[i]=Math.sqrt(o[i])-Math.sqrt(n[i]);
+    return r;
+  }
+  function otsu(m){
+    const hs=new Float64Array(256); for(let i=0;i<m.length;i++) hs[clamp(m[i]*255,0,255)|0]++;
+    let sum=0; for(let i=0;i<256;i++) sum+=i*hs[i];
+    let wb=0,sb=0,best=-1,th=60,lo=0;
+    for(let i=0;i<256;i++){ wb+=hs[i]; if(!wb) continue; const wf=m.length-wb; if(!wf) break;
+      sb+=i*hs[i]; const mb=sb/wb, mf=(sum-sb)/wf, q=wb*wf*(mb-mf)*(mb-mf);
+      if(q>best){ best=q; th=i; lo=mb; } }
+    return {th:th/255, lo:lo/255};
+  }
+  /* Ozne maskesi. Esik sabit degil (Otsu), cunku her fotografin zemini baska.
+     Kadrajin binde dordunden kucuk ada ve delikler kapanir: goz, dugme, tac
+     yaprak araligi gibi noktalar kendi halkasini yakmasin. */
+  function mask(m,W,H){
+    const o=otsu(m), t=o.lo+(o.th-o.lo)*0.55, M=new Uint8Array(W*H);
+    for(let i=0;i<M.length;i++) M[i]=m[i]>t?1:0;
+    const seen=new Uint8Array(W*H), q=new Int32Array(W*H), min=W*H*0.004;
+    for(let i=0;i<M.length;i++){
+      if(seen[i]) continue;
+      const v=M[i]; let n=0,k=0; q[n++]=i; seen[i]=1;
+      while(k<n){ const j=q[k++], x=j%W;
+        if(x>0&&!seen[j-1]&&M[j-1]===v){ seen[j-1]=1; q[n++]=j-1; }
+        if(x<W-1&&!seen[j+1]&&M[j+1]===v){ seen[j+1]=1; q[n++]=j+1; }
+        if(j>=W&&!seen[j-W]&&M[j-W]===v){ seen[j-W]=1; q[n++]=j-W; }
+        if(j<W*(H-1)&&!seen[j+W]&&M[j+W]===v){ seen[j+W]=1; q[n++]=j+W; }
+      }
+      if(n<min&&n<M.length) for(k=0;k<n;k++) M[q[k]]=1-v;
+    }
+    return M;
+  }
+
+  return {
+    /* ---- SOFT BLOOM: fotograf yumusak bir isik kutlesine doner ---- */
+    bloom:{
+      still(src,w,h,a){ const F=field(w,h), I=glow(F); return paint(F,I,shoulder(I,F.W,F.H,F.s),w,h,a,11); },
+      frame(dst,st,w,h,p){
+        const k=1+0.022*Math.abs(away(p));         // cok yavas nefes
+        dst.drawImage(st,(w-w*k)/2,(h-h*k)/2,w*k,h*k);
+        finish(dst,w,h,p);
+      }
+    },
+    /* ---- ECLIPSE: ozne kararir, kenari yanar, halka halka yayilir ---- */
+    eclipse:{
+      still(src,w,h,a){
+        const F=field(w,h), {L,W,H,s}=F;
+        const D=dist(mask(blur(L,W,H,14*s),W,H),W,H), d=blur(D,W,H,5*s), far=blur(D,W,H,26*s);
+        const I=new Float32Array(W*H), Hot=new Float32Array(W*H);
+        const RG=[[92,15,0.34],[188,24,0.20],[300,34,0.11]];    // uzaklik, kalinlik, guc
+        for(let i=0;i<I.length;i++){
+          const q=d[i]/s, f=far[i]/s;
+          let v=q<0 ? 0.96*Math.exp(q/7)+0.05*L[i] : 0.96*Math.exp(-Math.pow(q/15,1.15))+0.44*Math.exp(-q/88);
+          for(let k=0;k<3;k++){ const z=(f-RG[k][0])/RG[k][1]; if(z>-4&&z<4) v+=RG[k][2]*Math.exp(-z*z); }
+          I[i]=v;
+          const z1=(q-20)/17, z2=(f-80)/16;
+          Hot[i]=0.95*Math.exp(-z1*z1)+0.5*Math.exp(-z2*z2);
+        }
+        return paint(F,I,Hot,w,h,a,43);
+      },
+      frame(dst,st,w,h,p){
+        dst.drawImage(st,0,0);
+        const u=away(p), g=Math.abs(u)*0.42*p.a;    // disari tasan hayalet halka
+        if(g>0.01){ const k=1+0.16*Math.abs(u);
+          dst.save(); dst.globalCompositeOperation="screen"; dst.globalAlpha=g;
+          dst.drawImage(st,(w-w*k)/2,(h-h*k)/2,w*k,h*k); dst.restore(); }
+        finish(dst,w,h,p);
+      }
+    },
+    /* ---- FLUTED GLASS: oluklu cam, ozne dikey isik tuplerine bolunur ---- */
+    flute:{
+      still(src,w,h,a){
+        const F=field(w,h), {L,W,H,s}=F, fw=60*s;
+        const A=blur(L,W,H,10*s,34*s), B=blur(L,W,H,60*s,110*s), I=new Float32Array(W*H);
+        for(let X=0;X<W;X++){
+          const k=Math.floor(X/fw), u=(X/fw-k)*2-1, cx=(k+0.5)*fw;
+          const sx=clamp(cx+u*Math.abs(u)*fw*1.9+u*fw*0.35,0,W-1)|0, ci=clamp(cx,0,W-1)|0;
+          const sh=0.30+0.78*Math.sqrt(1-u*u*0.97), gl=0.10*Math.exp(-Math.pow((u+0.45)/0.16,2));
+          for(let y=0;y<H;y++){ const v=A[y*W+sx]*0.95+B[y*W+ci]*0.55;
+            I[y*W+X]=(1-Math.exp(-1.5*pw(v,1.35)))*sh+gl*v; }
+        }
+        return paint(F,I,shoulder(I,W,H,s),w,h,a,59);
+      },
+      frame(dst,st,w,h,p){
+        const u=away(p), fw=60*Math.min(w,h)/1080;
+        if(Math.abs(u)<0.01) dst.drawImage(st,0,0);
+        else for(let k=0;k*fw<w;k++){               // tupler bagimsiz kayar
+          const x0=Math.round(k*fw), x1=Math.min(w,Math.round((k+1)*fw));
+          const dy=Math.round(Math.sin(k*1.7+p.f*0.045)*h*0.030*u);
+          /* kayan tup karsi kenarda bosluk birakmasin diye |dy| kadar uzar */
+          dst.drawImage(st,x0,0,x1-x0,h,x0,dy-Math.abs(dy),x1-x0,h+2*Math.abs(dy));
+        }
+        finish(dst,w,h,p);
+      }
+    }
+  };
+}
+Object.assign(FX,noiseBanks({cv,clamp,fitMap,P,S,grain}));
+
+/* ============================================================================
    3. NESNE TESPİTİ
    ========================================================================== */
 async function detect(){
@@ -2338,7 +2609,7 @@ function drawBoxes(dst,w,h,S1,col,mul){
 /* Damga artik kadraj kosesine degil, BIRINCIL TESPITIN sag alt kosesine
    demirliyor: en buyuk gorunur kutuyu bulur, rozeti onun altina asar,
    kadraj disina tasarsa iceri keneler. Tespit yoksa eski kose davranisi. */
-function drawStamp(dst,w,h,S1,col,label){
+function drawStamp(dst,w,h,S1,col,label,corner){
   if(!$("#p_stamp").checked) return;
   const id=($("#p_id").value||"NYTA").toUpperCase();
   const txt="ID: "+id;
@@ -2357,7 +2628,7 @@ function drawStamp(dst,w,h,S1,col,label){
      kaplayan kutu yerine tek bir nesneyi isaretlemek isteniyor. "min. size %"
      zaten gurultuyu eliyor, dolayisiyla bu en kucuk gercek hedef demek. */
   let prim=null, best=Infinity;
-  if($("#p_boxes").checked){
+  if(!corner&&$("#p_boxes").checked){        // kutusuz bankta rozet kosede durur
     for(const b of visibleDets()){
       const A=b.w*b.h, q=boxToCanvas(b,w,h);
       // yassilmis kutulari atla: lens kirpmasi bazilarini sifir yukseklige indirir
@@ -2541,6 +2812,11 @@ const XF={
   "scan>cool"     : "cut",
   /* kirmizi -> yesil tamamlayici; dissolve ortada gri camur verir */
   "cool>noir"     : "dip",
+  /* kirmizidan mora macenta uzerinden gecilir, iki zemin de siyah: dissolve
+     burada camur degil, ara ton uretir */
+  "cool>bloom"    : "diss",
+  /* mor -> yesil tamamlayici */
+  "bloom>noir"    : "dip",
   /* yesil -> mor-magenta, yine tamamlayici; mil hedefleme banki oldugu icin
      acilan iris optigin kilitlenmesi gibi okunuyor */
   "noir>mil"      : "iris",
@@ -2556,6 +2832,13 @@ const XF={
   "bprint>horror" : "tear",
   /* miras gecisi: bandin bozulmus karesi feedback tamponuna bulasiyor */
   "horror>feedback":"smear",
+  /* acilan iris tutulmanin kendisi gibi okunuyor */
+  "horror>eclipse": "iris",
+  /* halkalar feedback tamponuna miras kaliyor */
+  "eclipse>feedback":"smear",
+  "feedback>flute": "dip",
+  /* dikey tuplerden sert grid'e: ikisi de geometrik, kesme yeter */
+  "flute>brutal"  : "cut",
   /* birikmis parlama 1-bit esigini bozar; once siyaha dusup temizleniyor */
   "feedback>brutal":"dip",
   /* dongu kapanisi: akromatik dither -> yapisal isik. tarama cubugu
@@ -2683,13 +2966,20 @@ function renderFrame(dst,w,h,t){
   /* Sira onemli: neon goruntunun KENARLARINI okuyor, bu yuzden HUD'dan once
      calismali — yoksa kutu cizgilerini de kenar sanip onlari da yakar.
      Surround da kendi rengini merceğin kenarindan okuyor, o da HUD'dan once. */
-  neonEdges(dst,w,h,top.a.col,S1,f,OV);
-  surround(dst,w,h,top.a.col,OV);
+  /* clean banklarda neon, lens cevresi ve kutular yok. Gecis boyunca agirlikla
+     iner, yoksa gecisin ortasinda bir karede kaybolurlardi. */
+  const HW=mix.some(m=>m.a.clean)?mix.reduce((q,m)=>q+(m.a.clean?0:m.w),0):1;
+  if(HW>0.01){
+    neonEdges(dst,w,h,top.a.col,S1,f,OV*HW);
+    dst.save(); dst.globalAlpha=HW;
+    surround(dst,w,h,top.a.col,OV);
+    dst.restore();
+  }
 
   /* Kutular artik surekli acik degil: segmentin ilk %8'inde beliriyor,
      son %10'unda cekiliyor, ve gecisin gorunurluguyle carpiliyor. */
-  drawBoxes(dst,w,h,S1,top.a.col,
-    OV*clamp(Math.min(top.local*12,(1-top.local)*10),0,1));
+  if(HW>0.01) drawBoxes(dst,w,h,S1,top.a.col,
+    OV*HW*clamp(Math.min(top.local*12,(1-top.local)*10),0,1));
   // başlık kartı
   if($("#p_title").checked){
     const fade=clamp(Math.min(top.local*6,(1-top.local)*6),0,1);
@@ -2708,7 +2998,7 @@ function renderFrame(dst,w,h,t){
     dst.save(); dst.globalAlpha=OV;
     drawStamp(dst,w,h,S1,top.a.col, on("p_fxtext")
       ? "F"+String(f).padStart(5,"0")+"  "+w+"×"+h+"  TRK "+String(nDet).padStart(2,"0")
-      : null);
+      : null, top.a.clean);
     dst.restore();
   }
 }
@@ -3471,8 +3761,9 @@ console.log("[NYTA] engine ready");
 (function(){
 "use strict";
 const BANK=["BNK-01","BNK-02","BNK-03","BNK-04","BNK-05",
-             "BNK-06","BNK-07","BNK-08","BNK-09","BNK-10"];
-const CODE={plate:"SP",bprint:"BP",feedback:"FB",scan:"DS",cool:"EC",noir:"TN",horror:"AH",mil:"MR",glitch:"GA",brutal:"BD"};
+             "BNK-06","BNK-07","BNK-08","BNK-09","BNK-10",
+             "BNK-11","BNK-12","BNK-13"];
+const CODE={bloom:"SB",eclipse:"EL",flute:"FG",plate:"SP",bprint:"BP",feedback:"FB",scan:"DS",cool:"EC",noir:"TN",horror:"AH",mil:"MR",glitch:"GA",brutal:"BD"};
 
 /* ── boot sekansı ────────────────────────────────────────────────────────── */
 const boot=document.getElementById("boot");
@@ -3628,9 +3919,13 @@ function snapState(){
 const eq=(x,y)=>JSON.stringify(x)===JSON.stringify(y);
 
 let restoring=false;
-function applyState(st){
+/* Eski preset ve ayar dosyalari sonradan eklenen banklari bilmiyor. Onlarda
+   eksik bank KAPALI sayilir ki kayitli gorunum degismesin; yalnizca acilistaki
+   oturum geri yuklemesinde (keepNew) yeni banklar acik gelir. */
+function applyState(st,keepNew){
   if(!st) return;
   restoring=true;
+  if(!keepNew&&st.a) AESTHETICS.forEach(x=>{ if(!st.a.some(o=>o.id===x.id)) x.on=false; });
   PIDS.forEach(id=>{const e=$("#"+id); if(!e||!(id in st.v))return;
     if(e.type==="checkbox") e.checked=st.v[id]; else e.value=st.v[id];});
   (st.a||[]).forEach(o=>{const x=AESTHETICS.find(k=>k.id===o.id);
@@ -3679,7 +3974,7 @@ function restoreSession(){
   try{ st=JSON.parse(localStorage.getItem(SESS_KEY)||"null"); }catch(_){ st=null; }
   if(!st) return;
   try{
-    applyState(st);
+    applyState(st,true);
     hist=[snapState()]; hi=0; paintUndo();
     fitStage(); lensUI();
   }catch(err){
