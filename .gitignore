@@ -15,6 +15,7 @@
 !index.html
 !nyta_creative_engine.html
 !mobile.html
+!mobile_lab.html
 !NYTA.bat
 !push.bat
 !webm_to_mp4.bat
@@ -22,3 +23,6 @@
 !nyta.ico
 !docs/
 !docs/*.png
+!lab/
+!lab/*.js
+!lab/LICENSE.txt

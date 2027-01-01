@@ -8,3 +8,5 @@
 *.ps1   text eol=crlf
 *.ico   binary
 *.png   binary
+# LAB model dosyalari ham bayt tasir: satir sonu degisirse bozulur.
+lab/*.js binary

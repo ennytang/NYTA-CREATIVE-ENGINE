@@ -76,34 +76,55 @@ frame, which is what keeps playback interactive.
 ### LAB
 
 The `LAB` button in the top bar opens a separate design studio. It does not touch the banks or
-the presets. You start from an empty frame of any size and place camera symbols, print elements,
-crosshairs, tracking boxes and vehicles on it, over your photo, over the current filter frame,
-or over a drawn background.
+the presets. It always starts with an empty sheet and two choices:
 
-| View | What it is for |
+| Choice | What happens to your photo |
 |:--|:--|
-| **Deck** | Six finished layouts at a time. Keep what you like, shuffle the rest |
-| **Rack** | Every layer as a channel: on/off, knob, level, solo, and its full settings below |
-| **Shelf** | Symbol library on the left, settings on the right |
-| **Map** | Eleven fixed places on the frame; pick a place, pick a symbol |
-| **MFD** | The frame inside a cockpit bezel; each key cycles what sits next to it |
+| **Background** | The person or object in front is removed, the hole is filled from the scene around it, and the result becomes the background of the sheet |
+| **Character** | The person is cut out, hair included, and lands on the sheet as a piece you can move, scale and turn |
 
-Symbols added from the Shelf or the Map come out as prints instead of flat colour. There are nine finishes:
+Both can use the same photo, so text and symbols fit between a person and the place behind them.
+If the result needs a hand, a brush erases or brings back parts of the cutout, and another brush
+removes leftovers from the background.
+
+Everything else is added step by step from the bar on the left. A category opens when pressed and
+closes when pressed again.
+
+| Category | What it holds |
+|:--|:--|
+| **Page** | Size, palette, dark or paper ground |
+| **Photo** | Background, character, and the photo or frame open in NYTA |
+| **Vehicle** | Race car, jet, helicopter |
+| **Text** | Words, typeface, text blocks |
+| **Symbols** | Camera symbols, graphics, crosshairs, signs, and their print finish |
+| **Targets** | Crosshair and tracking boxes |
+| **Finish** | Glow, colour shift, grain, screen photo |
+| **Layers** | Everything on the sheet: hide, delete, open its settings |
+| **Templates** | Six finished layouts around your photo, your saved styles, recent sheets |
+
+Photos are processed on your own computer and are never uploaded. The two models live in the `lab`
+folder, which has to stay next to `nyta_creative_engine.html` (79 MB). Without it the rest of LAB
+works, only the two photo choices do not. They run on the graphics card through WebGPU and fall back
+to the processor, which is slower. `NYTA.bat` and the shortcut ask Chrome for the faster card on
+computers that have two.
+
+Symbols come out as prints instead of flat colour. There are nine finishes:
 Phosphor, Neon tube, Film halo, Reflective, Misregister, Riso, Cracked, Photocopy and Stencil. `Mixed` gives each
-tile a different one, and a symbol lands on the frame with the finish its tile shows. Finish and strength can be
-changed per symbol under `Print finish`; `Flat` turns it off. Designs made before this stay as they were.
+tile a different one, and a symbol lands on the sheet with the finish its tile shows. Finish and strength can be
+changed per piece under `Print finish`, on a character too; `Flat` turns it off.
 
 Jets, helicopters and race cars are built in code from a build number, as a wireframe or as a
 three-view drawing. Output goes up to 24 million pixels (4000 x 6000) as PNG, JPG or WebP, or as
-symbols only on a transparent ground.
+everything you added on a transparent background.
 
-Keys: `1`-`5` views, `Space` shuffle, `Ctrl+Z` / `Ctrl+Y`, arrows nudge, `Delete`, `Ctrl+D`, wheel resizes,
-`Shift`+drag turns the selected vehicle, `Alt`+drag skips snapping, `Esc` goes back.
+Keys: `1`-`9` categories, `Space` shuffles while Templates is open, `Ctrl+Z` / `Ctrl+Y`, arrows nudge, `Delete`,
+`Ctrl+D`, wheel resizes, `Shift`+drag turns the selected vehicle, `Alt`+drag skips snapping, `Esc` closes.
 
 Typefaces, cut down to the letters needed, all under the SIL Open Font License 1.1: Departure Mono,
 Geist Pixel, Geist Mono, Workbench, Doto, Mona Sans, Anybody, Instrument Serif, Michroma. The `Kenney`
 crosshairs are redrawn from the Kenney Crosshair Pack (CC0). The `Signs` are paths generated with
-milsymbol (MIT, Måns Beckman).
+milsymbol (MIT, Måns Beckman). The cutout uses U²-Net (Apache 2.0, Xuebin Qin and others), the background
+fill uses LaMa (Apache 2.0, Roman Suvorov and others), both compressed to 8 bit and run with TensorFlow.js (Apache 2.0). The licence text is in `lab/LICENSE.txt`.
 
 ### Tracking
 
@@ -118,7 +139,7 @@ locked to their subject rather than floating over it.
 
 ## Running it
 
-Open `nyta_creative_engine.html` in Chrome. That is the whole installation.
+Open `nyta_creative_engine.html` in Chrome, with the `lab` folder next to it. That is the whole installation.
 
 For a windowed app without tabs or an address bar, run `install_shortcut.ps1` once:
 
@@ -135,8 +156,16 @@ The interface font is embedded in the file as base64, so the tool renders identi
 with no network connection. Only COCO-SSD needs the internet; without it the engine
 falls back to blob detection and says so.
 
-On a phone, open `mobile.html`: pick a photo and it renders all thirteen looks with fixed settings,
-to download one by one or together.
+On a phone the site opens `mobile.html`: pick a photo and it renders all thirteen looks with fixed
+settings, to download one by one or together. The `LAB` button there opens `mobile_lab.html`, the same
+LAB without the filter engine:
+
+- Categories sit at the bottom and open as a sheet you can drag taller or shut.
+- Tap a piece to select it, tap again for its settings. Two fingers scale, turn and move it, or zoom the
+  background photo. While a brush is open, two fingers zoom in.
+- The photo tools ask before their first download: 33 MB for **Character**, 79 MB when **Background** is
+  used too. They are kept in the browser after that.
+- Very large sizes are saved at up to 12 million pixels.
 
 ### Working with it
 

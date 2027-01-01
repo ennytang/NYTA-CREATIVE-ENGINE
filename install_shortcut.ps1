@@ -37,7 +37,7 @@ if (-not (Test-Path $prefFile)) {
 }
 
 $url     = 'file:///' + ($html -replace '\\','/')
-$argline = '--app="' + $url + '" --user-data-dir="' + $prof + '" --window-size=1680,1000 --window-position=60,40'
+$argline = '--app="' + $url + '" --user-data-dir="' + $prof + '" --window-size=1680,1000 --window-position=60,40 --force_high_performance_gpu'
 
 $ws      = New-Object -ComObject WScript.Shell
 $desktop = $ws.SpecialFolders('Desktop')
