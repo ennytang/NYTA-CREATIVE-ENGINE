@@ -97,7 +97,7 @@ closes when pressed again.
 | **Vehicle** | Race car, jet, helicopter |
 | **Text** | Words, typeface, text blocks |
 | **Symbols** | Camera symbols, graphics, crosshairs, signs, stickers (flying wings, patches, tapes, plates), and their print finish |
-| **Targets** | Crosshair and tracking boxes |
+| **Targets** | Crosshair (full sheet: 12 line layouts, or centre only: 24 shapes from a small plus up, with size and weight) and tracking boxes |
 | **Finish** | Glow, colour shift, grain, screen photo |
 | **Layers** | Everything on the sheet: hide, delete, open its settings |
 | **Templates** | Six finished layouts around your photo, your saved styles, recent sheets |
